@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PageSnap — Flask + Playwright Web Inspector</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <main class="container">
+    <header class="hero">
+      <div class="badges">
+        <span class="badge badge-flask">Flask Web App</span>
+        <span class="badge badge-playwright">Playwright Chromium</span>
+      </div>
+      <h1>PageSnap Web Inspector</h1>
+      <p class="subtitle">
+        Enter any website URL below. Flask handles the web request, and Playwright launches a real headless browser to inspect the page and capture a live screenshot &amp; PDF.
+      </p>
+    </header>
+
+    <section class="card form-card">
+      <form method="POST" action="{{ url_for('index') }}" class="capture-form" id="capture-form">
+        <label for="url-input" class="sr-only">Website URL</label>
+        <div class="input-row">
+          <input
+            id="url-input"
+            name="url"
+            type="text"
+            placeholder="https://example.com"
+            value="{{ entered_url }}"
+            required
+          />
+          <button type="submit" id="capture-btn">Capture Page</button>
+        </div>
+        <label class="checkbox-row">
+          <input type="checkbox" name="full_page" {% if full_page %}checked{% endif %} />
+          <span>Capture full scrollable page screenshot</span>
+        </label>
+      </form>
+
+      <div class="quick-links">
+        <span>Try:</span>
+        <button type="button" class="chip" data-url="https://example.com">example.com</button>
+        <button type="button" class="chip" data-url="https://flask.palletsprojects.com">flask.palletsprojects.com</button>
+        <button type="button" class="chip" data-url="https://playwright.dev">playwright.dev</button>
+      </div>
+    </section>
+
+    {% if error %}
+      <section class="alert error" role="alert">
+        <strong>Capture failed:</strong> {{ error }}
+      </section>
+    {% endif %}
+
+    {% if result %}
+      <section class="card results-card" id="results">
+        <div class="results-header">
+          <div>
+            <h2>{{ result.title }}</h2>
+            <p class="final-url">
+              <a href="{{ result.final_url }}" target="_blank" rel="noopener noreferrer">{{ result.final_url }}</a>
+            </p>
+          </div>
+          <div class="actions">
+            <a class="btn btn-secondary" href="{{ result.png_download_url }}">Download PNG</a>
+            <a class="btn btn-primary" href="{{ result.pdf_download_url }}">Download PDF</a>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat">
+            <span class="stat-label">HTTP Status</span>
+            <span class="stat-value">{{ result.status_code if result.status_code is not none else "N/A" }}</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Load Time</span>
+            <span class="stat-value">{{ result.load_time_ms }} ms</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Links Found</span>
+            <span class="stat-value">{{ result.link_count }}</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Main Heading (&lt;h1&gt;)</span>
+            <span class="stat-value">{{ result.heading or "None" }}</span>
+          </div>
+        </div>
+
+        <div class="screenshot-frame">
+          <img src="{{ result.png_url }}" alt="Playwright screenshot of {{ result.final_url }}" />
+        </div>
+      </section>
+    {% endif %}
+  </main>
+
+  <script>
+    document.querySelectorAll(".chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        document.getElementById("url-input").value = chip.dataset.url;
+      });
+    });
+
+    const form = document.getElementById("capture-form");
+    const btn = document.getElementById("capture-btn");
+    form.addEventListener("submit", () => {
+      btn.disabled = true;
+      btn.textContent = "Capturing...";
+    });
+  </script>
+</body>
+</html>
